@@ -18,6 +18,11 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer}
+.syncbar{max-width:760px;margin:4px auto 0;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.syncbar:empty{display:none}
+.syncbar .st{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.syncbar .st.warn{color:#b26a00;font-weight:600}
+.syncbar button{border:1px solid var(--line);background:#fff;color:var(--acc);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:600}
 #topbar{position:sticky;top:0;z-index:10;background:rgba(242,242,247,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:calc(env(safe-area-inset-top) + 6px) 12px 6px;border-bottom:1px solid var(--line)}
 .topin{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
 .brand{font-weight:700;font-size:17px;color:var(--acc);white-space:nowrap}
@@ -165,6 +170,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 <div id="report" hidden></div>
 <div id="toast"></div>
 <input type="file" id="importfile" accept=".json,application/json" hidden>
+<input type="file" id="syncfile" accept=".json,application/json" hidden>
 <script>
 'use strict';
 /* ============ Grunddata ============ */
@@ -242,7 +248,7 @@ let db = load();
 let saveTimer = null;
 function save(now) {
   clearTimeout(saveTimer);
-  const doSave = () => { try { db.savedAt = new Date().toISOString(); localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { alert('Kunde inte spara: ' + e.message); } };
+  const doSave = () => { try { db.savedAt = new Date().toISOString(); localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { alert('Kunde inte spara: ' + e.message); } if (typeof afterSave === 'function') afterSave(); };
   if (now) doSave(); else saveTimer = setTimeout(doSave, 250);
 }
 window.addEventListener('pagehide', () => save(true));
@@ -399,7 +405,8 @@ const ICONS = {
 function renderTop() {
   const yearMode = ui.tab === 'oversikt' && ui.period === 'ar';
   const showPick = ui.tab !== 'installningar';
-  $('#topbar').innerHTML = `<div class="topin"><div class="brand">Assistanskoll</div>${showPick ? `<div class="mpick"><button data-act="prev" aria-label="Föregående">‹</button><span>${yearMode ? 'Helår ' + yearOf(ui.month) : monthLabel(ui.month)}</span><button data-act="next" aria-label="Nästa">›</button></div>` : ''}</div>`;
+  $('#topbar').innerHTML = `<div class="topin"><div class="brand">Assistanskoll</div>${showPick ? `<div class="mpick"><button data-act="prev" aria-label="Föregående">‹</button><span>${yearMode ? 'Helår ' + yearOf(ui.month) : monthLabel(ui.month)}</span><button data-act="next" aria-label="Nästa">›</button></div>` : ''}</div><div class="syncbar" id="syncbar"></div>`;
+  renderSyncBar();
 }
 function renderTabs() {
   const t = [['oversikt', 'Översikt'], ['brukare', 'Brukare'], ['installningar', 'Inställningar']];
@@ -619,13 +626,14 @@ function viewSettings() {
   </div>
   <div class="card note"><p>Ändrade satser gäller automatiskt för innevarande och kommande månader som inte är låsta. Äldre månader behåller sina satser. Vill du även uppdatera äldre månader:</p>
     <button class="btn ghost" data-act="applyRates">Använd satserna från ${monthLabel(ui.month)} och framåt</button></div>
+  <h2>Synk via iCloud</h2><div class="card">${syncSettingsHtml()}</div>
   <h2>Säkerhetskopia</h2><div class="card">
     <p class="note">All data finns bara i den här appen på telefonen. Gör en säkerhetskopia regelbundet och spara den i t.ex. Filer/iCloud.${db.savedAt ? ' Senast sparat ' + new Date(db.savedAt).toLocaleString('sv-SE') + '.' : ''}</p>
     <div class="btns"><button class="btn" data-act="backup">Exportera</button><button class="btn sec" data-act="import">Importera</button></div>
   </div>
   <h2>Övrigt</h2><div class="card">
     <button class="btn danger" data-act="wipe">Radera all data</button>
-    <p class="note">Assistanskoll v1.5 · fungerar offline · ingen data skickas någonstans.</p>
+    <p class="note">Assistanskoll v1.6 · fungerar offline · ingen data skickas någonstans.</p>
   </div>`;
 }
 
@@ -763,10 +771,11 @@ async function shareFile(name, content, type) {
   const blob = new Blob([content], { type });
   try {
     const file = new File([blob], name, { type });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return true; }
+  } catch (e) { if (e && e.name === 'AbortError') return false; }
   const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+  return true;
 }
 function csvExport() {
   const months = periodMonths();
@@ -826,6 +835,13 @@ document.addEventListener('click', e => {
     case 'repShare': { const nm = rep.bid ? getB(rep.bid)?.namn : 'Alla brukare'; const pr = rep.months.length > 1 ? String(yearOf(rep.months[0])) : rep.months[0];
         shareFile(fileSafe('Redovisning ' + nm + ' ' + pr) + '.html', reportStandalone(), 'text/html'); break; }
     case 'csv': csvExport(); break;
+    case 'syncSave': icloudSave(); break;
+    case 'syncLoad': $('#syncfile').click(); break;
+    case 'pcConnect': pcConnect(false); break;
+    case 'pcCreate': pcConnect(true); break;
+    case 'pcAllow': pcAllow(); break;
+    case 'pcSync': pcSync(true); break;
+    case 'pcDisconnect': if (confirm('Koppla bort iCloud-filen? Datan i appen och i filen ligger kvar.')) { fileHandle = null; filePerm = false; idbSet('handle', null); render(); } break;
     case 'backup': shareFile('Assistanskoll backup ' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(db, null, 1), 'application/json'); break;
     case 'import': $('#importfile').click(); break;
     case 'wipe': if (confirm('Radera ALL data i appen?') && confirm('Är du helt säker? Exportera en säkerhetskopia först om du är osäker.')) { db = freshDb(); ui.bid = null; save(true); render(); } break;
@@ -852,6 +868,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'syncfile') { const file = t.files[0]; t.value = ''; if (file) file.text().then(txt => icloudLoaded(txt)).catch(err => alert('Kunde inte läsa filen: ' + err.message)); return; }
   if (t.id === 'importfile') { const file = t.files[0]; if (!file) return; const fr = new FileReader();
     fr.onload = () => { try { const d = JSON.parse(fr.result); if (!d || !Array.isArray(d.brukare) || !d.months) throw new Error('Filen ser inte ut som en säkerhetskopia från Assistanskoll.');
         if (confirm('Ersätta all nuvarande data med säkerhetskopian (' + d.brukare.length + ' brukare)?')) { localStorage.setItem(KEY, JSON.stringify(d)); db = load(); ui.bid = null; render(); toast('Säkerhetskopia inläst'); } }
@@ -913,7 +930,138 @@ function loadDemo() {
   save(true); ui.tab = 'oversikt'; render(); toast('Exempeldata inlagd');
 }
 
+/* ============ Synk via iCloud ============
+   Datorn (Edge/Chrome): kopplas till en fil i iCloud Drive och synkar automatiskt.
+   iPhone: "Spara" (dela → Spara i Filer → iCloud Drive) och "Hämta" (välj filen). */
+const SYNC_KEY = KEY + '_sync';
+const SYNC_FILE = 'Assistanskoll-data.json';
+let sync = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } })();
+const saveSync = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch (e) {} };
+const hasFSA = typeof window.showOpenFilePicker === 'function';
+let fileHandle = null, filePerm = false, pcBusy = false, pcTimer = null;
+function dbHash(o = db) { const c = Object.assign({}, o); delete c.savedAt; delete c.syncId; const str = JSON.stringify(c); let h = 5381; for (let i = 0; i < str.length; i++) h = (Math.imul(h, 33) ^ str.charCodeAt(i)) >>> 0; return h.toString(36) + '-' + str.length; }
+const unsynced = () => db.brukare.length > 0 && dbHash() !== sync.localHash;
+const tidStr = iso => iso ? new Date(iso).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
+function decide(d) {
+  const localChanged = unsynced();
+  if (!d) return (localChanged || db.brukare.length) ? 'write' : 'none';
+  const fileChanged = !d.syncId || d.syncId !== sync.fileId;
+  if (fileChanged && !localChanged) return 'read';
+  if (!fileChanged && localChanged) return 'write';
+  if (!fileChanged && !localChanged) return 'none';
+  return 'conflict';
+}
+function conflictText(d) {
+  return 'Både den här enheten och iCloud-filen har ändrats sedan senaste synk.\n\n' +
+    'iCloud-filen: ändrad ' + tidStr(d.savedAt) + ' (' + d.brukare.length + ' brukare)\n' +
+    'Den här enheten: ändrad ' + tidStr(db.savedAt) + ' (' + db.brukare.length + ' brukare)\n\n' +
+    'OK = använd iCloud-filen (ändringarna här skrivs över)\nAvbryt = behåll det som finns här';
+}
+function validData(d) { return d && Array.isArray(d.brukare) && Array.isArray(d.assistenter) && d.months && typeof d.months === 'object'; }
+function applyRemote(d, msg) {
+  const id = d.syncId; const c = Object.assign({}, d); delete c.syncId;
+  localStorage.setItem(KEY, JSON.stringify(c)); db = load();
+  sync.fileId = id; sync.localHash = dbHash(); sync.at = new Date().toISOString(); saveSync();
+  if (ui.bid && !getB(ui.bid)) ui.bid = null;
+  render(); toast(msg);
+}
+function markWritten(id) { sync.fileId = id; sync.localHash = dbHash(); sync.at = new Date().toISOString(); saveSync(); }
+function fileContent() { const id = uid(); return { id, text: JSON.stringify(Object.assign({}, db, { syncId: id })) }; }
+
+/* iPhone (och andra utan filåtkomst) */
+async function icloudSave() {
+  save(true);
+  const { id, text } = fileContent();
+  const ok = await shareFile(SYNC_FILE, text, 'application/json');
+  if (ok) { markWritten(id); renderSyncBar(); toast('Klart – välj ”Ersätt” om Filer frågar'); }
+}
+function icloudLoaded(txt) {
+  let d; try { d = JSON.parse(txt); } catch (e) { alert('Filen kunde inte läsas.'); return; }
+  if (!validData(d)) { alert('Filen ser inte ut att komma från Assistanskoll.'); return; }
+  const a = decide(d);
+  if (a === 'read') applyRemote(d, 'Hämtat senaste från iCloud');
+  else if (a === 'none') { sync.at = new Date().toISOString(); saveSync(); renderSyncBar(); toast('Du har redan senaste versionen'); }
+  else if (a === 'write') alert('Den här enheten har nyare ändringar än iCloud-filen. Tryck på ”Spara” för att lägga upp dem.');
+  else if (confirm(conflictText(d))) applyRemote(d, 'Hämtat från iCloud');
+}
+
+/* Dator (Edge/Chrome) – automatisk synk mot filen */
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open('assistanskoll', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k) { try { const d = await idb(); return await new Promise(res => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } }
+async function idbSet(k, v) { try { const d = await idb(); await new Promise(res => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }
+async function pcInit() {
+  if (!hasFSA) return;
+  fileHandle = await idbGet('handle');
+  if (!fileHandle) return;
+  try { filePerm = (await fileHandle.queryPermission({ mode: 'readwrite' })) === 'granted'; } catch (e) { filePerm = false; }
+  renderSyncBar();
+  if (filePerm) pcSync(false);
+}
+async function pcConnect(create) {
+  const types = [{ description: 'Assistanskoll-data', accept: { 'application/json': ['.json'] } }];
+  try { fileHandle = create ? await window.showSaveFilePicker({ suggestedName: SYNC_FILE, types }) : (await window.showOpenFilePicker({ types, multiple: false }))[0]; }
+  catch (e) { return; }
+  await idbSet('handle', fileHandle);
+  try { filePerm = (await fileHandle.requestPermission({ mode: 'readwrite' })) === 'granted'; } catch (e) { filePerm = false; }
+  if (filePerm) await pcSync(true);
+  render();
+}
+async function pcAllow() {
+  if (!fileHandle) return;
+  try { filePerm = (await fileHandle.requestPermission({ mode: 'readwrite' })) === 'granted'; } catch (e) { filePerm = false; }
+  if (filePerm) await pcSync(true); else renderSyncBar();
+}
+async function pcWrite() { const { id, text } = fileContent(); const w = await fileHandle.createWritable(); await w.write(text); await w.close(); markWritten(id); }
+async function pcSync(manual) {
+  if (!fileHandle || !filePerm || pcBusy) return;
+  pcBusy = true; renderSyncBar();
+  try {
+    const txt = await (await fileHandle.getFile()).text();
+    let d = null;
+    if (txt.trim()) { try { d = JSON.parse(txt); } catch (e) { alert('iCloud-filen kunde inte läsas.'); return; } if (!validData(d)) { alert('iCloud-filen ser inte ut att komma från Assistanskoll.'); return; } }
+    const a = decide(d);
+    if (a === 'read') applyRemote(d, 'Hämtat senaste från iCloud');
+    else if (a === 'write') await pcWrite();
+    else if (a === 'conflict') { if (confirm(conflictText(d))) applyRemote(d, 'Hämtat från iCloud'); else await pcWrite(); }
+    else { sync.at = new Date().toISOString(); saveSync(); if (manual) toast('Allt är synkat'); }
+  } catch (e) {
+    if (e && e.name === 'NotAllowedError') filePerm = false;
+    if (manual) alert('Synken misslyckades: ' + (e && e.message));
+  } finally { pcBusy = false; renderSyncBar(); }
+}
+function afterSave() {
+  if (fileHandle && filePerm) { clearTimeout(pcTimer); pcTimer = setTimeout(() => { if (unsynced()) pcSync(false); }, 2000); }
+  renderSyncBar();
+}
+window.addEventListener('focus', () => { if (fileHandle && filePerm) pcSync(false); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && fileHandle && filePerm) pcSync(false); });
+
+function renderSyncBar() {
+  const el = document.getElementById('syncbar'); if (!el) return;
+  if (!db.brukare.length && !fileHandle) { el.innerHTML = ''; return; }
+  const ej = unsynced();
+  if (hasFSA) {
+    if (!fileHandle) { el.innerHTML = `<span class="st">☁︎ Inte kopplad till iCloud</span><button data-act="tab" data-tab="installningar">Koppla</button>`; return; }
+    if (!filePerm) { el.innerHTML = `<span class="st warn">☁︎ iCloud-filen behöver godkännas</span><button data-act="pcAllow">Anslut</button>`; return; }
+    el.innerHTML = `<span class="st">☁︎ ${pcBusy ? 'Synkar…' : ej ? 'Sparar till iCloud…' : 'Synkad med iCloud ' + tidStr(sync.at)}</span><button data-act="pcSync">Synka</button>`;
+    return;
+  }
+  el.innerHTML = `<span class="st ${ej ? 'warn' : ''}">☁︎ ${ej ? 'Ändringar ej sparade i iCloud' : 'iCloud: ' + tidStr(sync.at)}</span><button data-act="syncLoad">Hämta</button><button data-act="syncSave">Spara</button>`;
+}
+function syncSettingsHtml() {
+  if (hasFSA) {
+    return fileHandle
+      ? `<p class="note">Kopplad till <b>${esc(fileHandle.name)}</b>. Appen hämtar och sparar automatiskt när du öppnar den och när du ändrar något.${sync.at ? ' Senast synkad ' + tidStr(sync.at) + '.' : ''}</p>
+         <div class="btns"><button class="btn" data-act="${filePerm ? 'pcSync' : 'pcAllow'}">${filePerm ? 'Synka nu' : 'Anslut'}</button><button class="btn ghost" data-act="pcDisconnect">Koppla bort</button></div>`
+      : `<p class="note">Koppla appen till filen <b>${SYNC_FILE}</b> i din iCloud Drive-mapp (kräver programmet iCloud för Windows). Har du redan sparat filen från telefonen väljer du den. Annars skapar du en ny.</p>
+         <div class="btns"><button class="btn" data-act="pcConnect">Välj befintlig fil</button><button class="btn sec" data-act="pcCreate">Skapa ny fil</button></div>`;
+  }
+  return `<p class="note"><b>Spara:</b> välj ”Spara i Filer” → iCloud Drive → mappen Assistanskoll, och välj ”Ersätt” om filen redan finns.<br><b>Hämta:</b> välj filen ${SYNC_FILE} i iCloud Drive.<br>Tips: tryck <b>Hämta</b> innan du börjar och <b>Spara</b> när du är klar.${sync.at ? '<br>Senast synkad ' + tidStr(sync.at) + '.' : ''}</p>
+    <div class="btns"><button class="btn sec" data-act="syncLoad">Hämta från iCloud</button><button class="btn" data-act="syncSave">Spara till iCloud</button></div>`;
+}
+
 render();
+pcInit();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

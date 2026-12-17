@@ -1,6 +1,6 @@
 // Assistanskoll – offline-stöd. Hämtar alltid senaste versionen när det finns internet,
 // annars används den sparade kopian.
-const CACHE = 'assistanskoll-v6';
+const CACHE = 'assistanskoll-v7';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
