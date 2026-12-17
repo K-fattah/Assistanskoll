@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Assistanskoll">
+<meta name="theme-color" content="#0f5c4d">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Assistanskoll</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--muted:#6b6b70;--line:#e3e3e8;--acc:#0f5c4d;--acc2:#e3f0ec;--pos:#1a7f37;--neg:#c62828;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+#topbar{position:sticky;top:0;z-index:10;background:rgba(242,242,247,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:calc(env(safe-area-inset-top) + 6px) 12px 6px;border-bottom:1px solid var(--line)}
+.topin{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+.brand{font-weight:700;font-size:17px;color:var(--acc);white-space:nowrap}
+.mpick{display:flex;align-items:center;gap:2px;background:#fff;border-radius:10px;padding:2px;border:1px solid var(--line)}
+.mpick button{border:0;background:none;font-size:22px;line-height:1;width:38px;height:34px;color:var(--acc)}
+.mpick span{min-width:128px;text-align:center;font-weight:600;font-size:15px}
+main{padding:6px 14px calc(96px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+#tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+#tabs button{flex:1;border:0;background:none;padding:7px 0 5px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+#tabs button.on{color:var(--acc);font-weight:600}
+#tabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:26px;margin:10px 2px 4px;line-height:1.15}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:24px 4px 6px;font-weight:600}
+.sub{color:var(--muted);font-size:14px;margin:0 2px 8px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.muted{color:var(--muted)}.small{font-size:13px}.pos{color:var(--pos)}.neg{color:var(--neg)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0}
+.row+.row{border-top:1px solid var(--line)}
+.row .l{flex:1;min-width:0}.row .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sumgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.sumgrid div{min-width:0}
+.sumgrid .lab{font-size:12px;color:var(--muted)}
+.sumgrid .val{font-size:16px;letter-spacing:-.2px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .val{font-size:17px}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#e9e9ee;margin:8px 0 6px}
+.stack span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:0}
+.seg{display:flex;background:#e4e4ea;border-radius:10px;padding:2px;margin:8px 0}
+.seg button{flex:1;border:0;background:none;padding:7px;border-radius:8px;font-size:14px;font-weight:500}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.btn{display:block;width:100%;padding:13px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:600;font-size:16px;margin:8px 0;text-align:center}
+.btn.sec{background:var(--acc2);color:var(--acc)}
+.btn.ghost{background:#fff;color:var(--acc);border:1px solid var(--line)}
+.btn.danger{background:#fdecec;color:var(--neg)}
+.btn.sm{display:inline-block;width:auto;padding:8px 12px;font-size:14px;margin:0}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns .btn{margin:0}
+.link{border:0;background:none;color:var(--acc);font-weight:600;padding:6px 0;font-size:15px}
+.back{border:0;background:none;color:var(--acc);font-size:16px;padding:8px 0 0}
+.list .item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:11px 0}
+.list .item+.item{border-top:1px solid var(--line)}
+.list .item .l{flex:1;min-width:0}
+.list .item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .item .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chev{color:#c4c4c8;font-size:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .full{grid-column:1/-1}
+.fld label{display:block;font-size:12px;color:var(--muted);margin:0 0 3px 2px}
+.fld input,.fld select,.fld textarea{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fafafc;font:inherit;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
+.fld select{background-image:linear-gradient(45deg,transparent 50%,#888 50%),linear-gradient(135deg,#888 50%,transparent 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--acc);outline-offset:-1px;background:#fff}
+.fld input:disabled,.fld select:disabled{color:#888;background:#f0f0f3}
+.fld .hint{font-size:11.5px;color:var(--muted);margin:3px 2px 0}
+.chk{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.acard{background:var(--card);border-radius:14px;margin:10px 0;box-shadow:0 1px 2px rgba(0,0,0,.05);overflow:hidden}
+.ahead{display:flex;width:100%;text-align:left;border:0;background:none;padding:13px 14px;gap:10px;align-items:center}
+.ahead .l{flex:1;min-width:0}.ahead b{display:block}
+.ahead small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ahead .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ahead .r small{text-align:right}
+.abody{padding:0 14px 14px;border-top:1px solid var(--line)}
+.abody .grid{margin-top:12px}
+.sect{font-size:12px;font-weight:600;color:var(--acc);text-transform:uppercase;letter-spacing:.04em;margin:16px 2px 0}
+.bd{background:#f7f7fa;border-radius:10px;padding:4px 12px;margin-top:12px;font-size:14px}
+.bd .row{padding:5px 0}
+.bd .tot{font-weight:700}
+.lines .ln{display:grid;grid-template-columns:1fr 110px 34px;gap:8px;align-items:center;margin-top:8px}
+.lines .ln input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fafafc;font:inherit;font-size:16px}
+.x{border:0;background:#f1f1f4;border-radius:9px;height:38px;color:var(--neg);font-size:18px}
+.lockbar{display:flex;align-items:center;justify-content:space-between;background:#fff7e6;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px}
+.lockbar.off{background:transparent;padding:4px 2px}
+.empty{text-align:center;padding:26px 10px}
+.empty p{color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl th{font-size:12px;color:var(--muted);font-weight:600}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.pill{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;background:#eee;color:#555;margin-left:6px;vertical-align:1px}
+.pill.lock{background:#fff1d6;color:#8a5a00}
+.note{font-size:13px;color:var(--muted);line-height:1.45}
+.note p{margin:6px 0}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.38);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+#modal[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:620px;max-height:94vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:18px 18px 0 0;padding:6px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheethead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}
+.sheethead b{font-size:17px}
+.sheethead button{border:0;background:none;color:var(--acc);font-weight:600;font-size:16px;padding:4px}
+#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(30,30,30,.9);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+/* Rapport */
+#report{position:fixed;inset:0;background:#dcdce2;overflow:auto;-webkit-overflow-scrolling:touch;z-index:40}
+#report[hidden]{display:none}
+.rtool{position:sticky;top:0;z-index:3;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
+.rtool .in{max-width:820px;margin:0 auto}
+.rtool .top{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.rtool .opts{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:6px}
+.rtool .opts label{display:flex;align-items:center;gap:6px}
+.rtool .opts input{width:18px;height:18px;accent-color:var(--acc)}
+.rep{background:#fff;color:#1a1a1a;max-width:820px;margin:14px auto 40px;padding:28px 26px;box-shadow:0 2px 10px rgba(0,0,0,.08);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.rep h3{font-size:14px;margin:22px 0 6px;color:#0f5c4d;border-bottom:2px solid #0f5c4d;padding-bottom:3px}
+.rep-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:1px solid #ddd;padding-bottom:12px}
+.rep-co{font-size:18px;font-weight:700;color:#0f5c4d}
+.rep-title{text-align:right;font-size:16px;font-weight:700}
+.rep-title small{display:block;font-weight:400;color:#666;font-size:12px}
+.rep-meta{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:12px 0}
+.rep-meta span:nth-child(odd){color:#666}
+.rep-big{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0 6px}
+.rep-big div{border:1px solid #e2e2e2;border-radius:8px;padding:10px}
+.rep-big small{display:block;color:#666;font-size:11.5px}
+.rep-big b{font-size:17px;font-variant-numeric:tabular-nums}
+.rep table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.rep th,.rep td{padding:5px 6px;border-bottom:1px solid #e6e6e6;text-align:right;vertical-align:top}
+.rep th:first-child,.rep td:first-child{text-align:left}
+.rep th{font-size:11.5px;color:#555;background:#f5f7f6}
+.rep tr.sum td{font-weight:700;border-top:2px solid #333;border-bottom:0}
+.rep tr.kv td{font-weight:700;background:#eef6f3}
+.rep .bar{display:inline-block;height:9px;border-radius:2px;vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rep .bigbar{display:flex;height:18px;border-radius:4px;overflow:hidden;margin:8px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rep .bigbar span{display:block;height:100%}
+.rep .lead{font-size:14px;background:#f5f7f6;border-left:4px solid #0f5c4d;padding:8px 12px;margin:10px 0}
+.rep .foot{margin-top:22px;font-size:11px;color:#666;border-top:1px solid #ddd;padding-top:8px}
+.rep .wrap{overflow-x:auto}
+.rep td:not(:first-child),.rep th:not(:first-child){white-space:nowrap}
+@media (max-width:560px){.rep{padding:18px 14px;margin:8px 6px 30px}.rep-big{gap:6px}.rep-big div{padding:7px}.rep-big b{font-size:12.5px;white-space:nowrap}.rep-head{flex-direction:column;gap:6px}.rep-title{text-align:left}.rep th,.rep td{padding:4px 3px;font-size:11.5px}}
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff!important}
+  body>*{display:none!important}
+  #report{display:block!important;position:static;background:#fff;overflow:visible}
+  #report .rtool{display:none!important}
+  .rep{box-shadow:none;margin:0;padding:0;max-width:none;font-size:11.5px}
+  .rep h3{break-after:avoid}
+  .rep tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header id="topbar"></header>
+<main id="app"></main>
+<nav id="tabs"></nav>
+<div id="modal" hidden></div>
+<div id="report" hidden></div>
+<div id="toast"></div>
+<input type="file" id="importfile" accept=".json,application/json" hidden>
+<script>
+'use strict';
+/* ============ Grunddata ============ */
+const KEY = 'assistanskoll_v1';
+const MANADER = ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+const MAN_KORT = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+const DEF_SETTINGS = {
+  foretag: 'L.O.V.A Omsorg AB', orgnr: '',
+  schablon: 347.70,          // Schablonbelopp 2026 (SFS 2025:1045)
+  aiai: 0,                   // AiAi-kostnad per brukare och månad
+  semPct: 12,                // Standard semesterersättning %
+  aga: { normal: 31.42, ung: 20.81, ungTak: 25000, aldre: 10.21, ingen: 0 },
+  foraAktiv: false,          // Inget kollektivavtal/försäkringsavtal hos Fora
+  foraPension: 4.40,         // Avtalspension SAF-LO 2026 (4,50 % minus 0,10 % reduktion)
+  foraFors: 0.11,            // TGL 0,10 + TFA 0,01 (utan kollektivavtal ingår inte omställning TSL)
+  pensionTak: 52125          // 7,5 IBB / 12 för 2026; 30 % på lön över
+};
+const CATS = [
+  ['lon','Grundlön','#0f5c4d'],
+  ['ob','OB-tillägg','#2a9d8f'],
+  ['tillagg','Övriga lönetillägg','#8fd3c7'],
+  ['sjuk','Sjuklön','#7fb069'],
+  ['sem','Semester (ersättning/lön)','#e9c46a'],
+  ['aga','Arbetsgivaravgifter','#f4a261'],
+  ['fora','Fora – försäkringar & tjänstepension','#e76f51'],
+  ['friskvard','Friskvårdsbidrag','#6a4c93'],
+  ['resor','Resekostnader','#4361ee'],
+  ['utlagg','Utlägg','#4cc9f0'],
+  ['ovrigtA','Övriga assistentkostnader','#9aa5b1'],
+  ['aiai','AiAi (schemasystem)','#9d4edd'],
+  ['ovrigt','Övriga kostnader','#5c636a']
+];
+const CATMAP = Object.fromEntries(CATS.map(c => [c[0], c]));
+const OB_TYPER = [['obKvall','OB kväll'],['obNatt','OB natt'],['obHelg','OB helg'],['obStorhelg','OB storhelg'],['obFast','FAST-OB']];
+const A_KEYS = ['lon','ob','tillagg','sjuk','sem','aga','fora','friskvard','resor','utlagg','ovrigtA'];
+const AGA_LABEL = { auto: 'Automatiskt efter ålder', normal: 'Normal 31,42 %', ung: 'Ung 19–23 år', aldre: '67 år eller äldre', ingen: 'Ingen (född 1937 el. tidigare)' };
+const AGA_KORT = { normal: 'normal', ung: 'ung 19–23', aldre: '67+', ingen: 'ingen' };
+const FORA_LABEL = { auto: 'Auto efter ålder', full: 'Försäkr. + pension', fors: 'Bara försäkringar', ingen: 'Ingen Fora' };
+
+const clone = o => JSON.parse(JSON.stringify(o));
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const F0 = new Intl.NumberFormat('sv-SE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const F2 = new Intl.NumberFormat('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const FH = new Intl.NumberFormat('sv-SE', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const kr = n => F0.format(Math.round(n || 0)) + ' kr';
+const kr2 = n => F2.format(r2(n || 0)) + ' kr';
+const tim = n => FH.format(n || 0) + ' tim';
+const pct = (a, b) => b ? FH.format(r2(a / b * 100)) + ' %' : '–';
+const sumL = arr => r2((arr || []).reduce((s, x) => s + (+x.belopp || 0), 0));
+
+function parseNum(v) {
+  if (v == null) return 0;
+  let s = String(v).trim().replace(/[\s ]/g, '').replace(/kr$/i, '');
+  if (!s) return 0;
+  if (s.includes(':')) { const [h, m] = s.split(':'); return r2((parseFloat(h.replace(',', '.')) || 0) + (parseFloat(m) || 0) / 60); }
+  s = s.replace(',', '.');
+  const n = parseFloat(s);
+  return isFinite(n) ? n : 0;
+}
+const vstr = v => (v === null || v === undefined || v === '' || +v === 0) ? '' : String(r2(+v)).replace('.', ',');
+
+/* ============ Lagring ============ */
+function freshDb() { return { v: 1, settings: clone(DEF_SETTINGS), brukare: [], assistenter: [], months: {} }; }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && d.v) { d.settings = Object.assign(clone(DEF_SETTINGS), d.settings); d.settings.aga = Object.assign(clone(DEF_SETTINGS.aga), d.settings.aga); d.brukare ||= []; d.assistenter ||= []; d.months ||= {}; return d; }
+  } catch (e) {}
+  return freshDb();
+}
+let db = load();
+let saveTimer = null;
+function save(now) {
+  clearTimeout(saveTimer);
+  const doSave = () => { try { db.savedAt = new Date().toISOString(); localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { alert('Kunde inte spara: ' + e.message); } };
+  if (now) doSave(); else saveTimer = setTimeout(doSave, 250);
+}
+window.addEventListener('pagehide', () => save(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+function thisMonth() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function addMonth(m, n) { let [y, mo] = m.split('-').map(Number); mo += n; while (mo > 12) { mo -= 12; y++; } while (mo < 1) { mo += 12; y--; } return y + '-' + String(mo).padStart(2, '0'); }
+function monthLabel(m) { const [y, mo] = m.split('-').map(Number); return MANADER[mo - 1] + ' ' + y; }
+function yearMonths(y) { return Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0')); }
+const yearOf = m => +m.slice(0, 4);
+
+let ui = Object.assign({ tab: 'oversikt', month: thisMonth(), bid: null, period: 'manad', open: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY + '_ui')) || {}; } catch (e) { return {}; } })());
+const saveUI = () => { try { localStorage.setItem(KEY + '_ui', JSON.stringify(ui)); } catch (e) {} };
+
+const getB = id => db.brukare.find(b => b.id === id);
+const getA = id => db.assistenter.find(a => a.id === id);
+const assistOf = bid => db.assistenter.filter(a => a.bid === bid);
+
+/* ============ Månadsposter ============ */
+function ratesSnapshot() { const s = db.settings; return { aga: clone(s.aga), foraAktiv: !!s.foraAktiv, foraPension: s.foraPension, foraFors: s.foraFors, pensionTak: s.pensionTak }; }
+function applyRatesFrom(from) { let n = 0; for (const [m, MM] of Object.entries(db.months)) { if (m < from) continue; if (Object.values(MM.b).some(r => r.last)) continue; MM.rates = ratesSnapshot(); n++; } return n; }
+/* Ålder → arbetsgivaravgift (regler 2026: 67+ vid årets ingång = 10,21 %, född 1937 el. tidigare = 0 %,
+   unga födda år−23…år−19 = 20,81 % apr 2026–sep 2027; allt räknat på arbetad månad) */
+function payMonth(m) { return m; } // Kostnader och avgiftsregler knyts alltid till den arbetade månaden
+function effAgaKat(r, m, rates) {
+  if (r.agaKat && r.agaKat !== 'auto') return r.agaKat;
+  if (!r.fodd) return 'normal';
+  const pm = payMonth(m), Y = yearOf(pm), by = +String(r.fodd).slice(0, 4);
+  if (!by) return 'normal';
+  if (by <= 1937) return 'ingen';
+  if (by <= (Y >= 2026 ? Y - 68 : Y - 67)) return 'aldre';
+  if (pm >= '2026-04' && pm <= '2027-09' && by >= Y - 23 && by <= Y - 19) return 'ung';
+  return 'normal';
+}
+function effForaKat(r, m) {
+  if (r.fora && r.fora !== 'auto') return r.fora === true ? 'full' : r.fora;
+  if (!r.fodd) return 'full';
+  const bm = String(r.fodd).slice(0, 7);
+  return (m >= addMonth(bm, 22 * 12) && m < addMonth(bm, 65 * 12)) ? 'full' : 'fors';
+}
+function alderI(fodd, m) { if (!fodd) return null; const [y, mo] = fodd.split('-').map(Number); const [yy, mm] = m.split('-').map(Number); return yy - y - (mm < mo ? 1 : 0); }
+function ensureMonth(m) { if (!db.months[m]) db.months[m] = { rates: ratesSnapshot(), b: {}, a: {} }; return db.months[m]; }
+function aRecFromMaster(a) {
+  return { bid: a.bid, fodd: a.fodd || '', timmar: 0, lonetyp: a.lonetyp, timlon: a.timlon, manadslon: a.manadslon, obKvall: 0, obNatt: 0, obHelg: 0, obStorhelg: 0, obFast: 0, tillagg: 0, sjuklon: 0, foraMan: !!a.foraMan,
+    semTyp: a.semTyp, semPct: a.semPct, semUttag: 0, agaKat: a.agaKat, fora: a.fora, friskvard: 0, resor: 0, utlagg: 0, ovrigt: 0, kommentar: '' };
+}
+function ensureBM(m, bid) {
+  const M = ensureMonth(m);
+  const b = getB(bid);
+  if (!M.b[bid]) M.b[bid] = { schablon: (b.schablon || db.settings.schablon), aiai: (b.aiai != null && b.aiai !== '' ? +b.aiai : db.settings.aiai), timmarManuell: null, beviljade: 0, intakter: [], kostnader: [], last: false };
+  const rec = M.b[bid];
+  if (!rec.last) for (const a of assistOf(bid)) if (a.aktiv !== false && !M.a[a.id]) M.a[a.id] = aRecFromMaster(a);
+  return rec;
+}
+
+/* ============ Beräkningar ============ */
+function calcA(r, rates, m) {
+  const t = +r.timmar || 0;
+  const lon = r2(r.lonetyp === 'manad' ? (+r.manadslon || 0) : t * (+r.timlon || 0));
+  const obs = Object.fromEntries(OB_TYPER.map(([k]) => [k, r2(+r[k] || 0)]));
+  const ob = r2(Object.values(obs).reduce((a, v) => a + v, 0));
+  const tillagg = r2(+r.tillagg || 0), sjuk = r2(+r.sjuklon || 0);
+  const brutto = r2(lon + ob + tillagg + sjuk);
+  const sem = r2(r.semTyp === 'sparad' ? (+r.semUttag || 0) : lon * (+r.semPct || 0) / 100); // bara på tim-/månadslön, inte OB eller tillägg
+  const lonesumma = r2(brutto + sem);
+  const A = rates.aga;
+  const agaKat = effAgaKat(r, m, rates), foraKat = effForaKat(r, m);
+  let aga;
+  if (agaKat === 'ung') { const low = Math.min(lonesumma, A.ungTak); aga = low * A.ung / 100 + (lonesumma - low) * A.normal / 100; }
+  else aga = lonesumma * (A[agaKat] ?? A.normal) / 100;
+  aga = r2(aga);
+  let fora = 0;
+  if (r.foraMan && foraKat !== 'ingen') {
+    fora += lonesumma * rates.foraFors / 100;
+    if (foraKat === 'full') { const low = Math.min(lonesumma, rates.pensionTak); fora += low * rates.foraPension / 100 + (lonesumma - low) * 30 / 100; }
+  }
+  fora = r2(fora);
+  const friskvard = r2(+r.friskvard || 0), resor = r2(+r.resor || 0), utlagg = r2(+r.utlagg || 0), ovrigtA = r2(+r.ovrigt || 0);
+  const total = r2(lonesumma + aga + fora + friskvard + resor + utlagg + ovrigtA);
+  return { timmar: t, lon, ...obs, ob, tillagg, sjuk, brutto, sem, lonesumma, aga, fora, friskvard, resor, utlagg, ovrigtA, total, agaKat, foraKat };
+}
+function emptyRes() { return { started: false, nMonths: 0, timmar: 0, timmarAuto: 0, beviljade: 0, schablonInt: 0, ovrInt: 0, intakt: 0, kostnad: 0, kvar: 0, cats: Object.fromEntries(CATS.map(c => [c[0], 0])), assist: {}, schabloner: new Set(), lines: [] }; }
+function calcB(m, bid) {
+  const z = emptyRes();
+  const M = db.months[m]; const rec = M && M.b[bid];
+  if (!rec) return z;
+  z.started = true; z.nMonths = 1;
+  for (const [aid, r] of Object.entries(M.a)) {
+    if (r.bid !== bid) continue;
+    const c = calcA(r, M.rates, m); z.assist[aid] = c; z.timmarAuto += c.timmar;
+    for (const k of A_KEYS) z.cats[k] += c[k];
+  }
+  z.timmarAuto = r2(z.timmarAuto);
+  z.timmar = rec.timmarManuell != null ? +rec.timmarManuell : z.timmarAuto;
+  z.beviljade = +rec.beviljade || 0;
+  z.schablonInt = r2(z.timmar * (+rec.schablon || 0));
+  z.ovrInt = sumL(rec.intakter);
+  z.intakt = r2(z.schablonInt + z.ovrInt);
+  z.cats.aiai = r2(+rec.aiai || 0);
+  z.cats.ovrigt = sumL(rec.kostnader);
+  for (const k in z.cats) z.cats[k] = r2(z.cats[k]);
+  z.kostnad = r2(Object.values(z.cats).reduce((s, v) => s + v, 0));
+  z.kvar = r2(z.intakt - z.kostnad);
+  z.schabloner.add(+rec.schablon || 0);
+  if (z.cats.aiai) z.lines.push({ m, bid, text: 'AiAi (schemasystem)', belopp: z.cats.aiai });
+  for (const l of rec.kostnader) if (+l.belopp) z.lines.push({ m, bid, text: l.text || 'Övrig kostnad', belopp: +l.belopp });
+  for (const l of rec.intakter) if (+l.belopp) z.lines.push({ m, bid, text: l.text || 'Övrig intäkt', belopp: +l.belopp, intakt: true });
+  return z;
+}
+function addRes(a, b) {
+  if (!b.started) return a;
+  a.started = true; a.nMonths += b.nMonths;
+  for (const k of ['timmar', 'timmarAuto', 'beviljade', 'schablonInt', 'ovrInt', 'intakt', 'kostnad', 'kvar']) a[k] = r2(a[k] + b[k]);
+  for (const k in b.cats) a.cats[k] = r2(a.cats[k] + b.cats[k]);
+  for (const [aid, c] of Object.entries(b.assist)) {
+    if (!a.assist[aid]) a.assist[aid] = Object.fromEntries(Object.keys(c).map(k => [k, 0]));
+    for (const k in c) if (typeof c[k] === 'number') a.assist[aid][k] = r2((a.assist[aid][k] || 0) + c[k]);
+  }
+  b.schabloner.forEach(s => a.schabloner.add(s));
+  a.lines.push(...b.lines);
+  return a;
+}
+const calcBP = (bid, months) => months.reduce((acc, m) => addRes(acc, calcB(m, bid)), emptyRes());
+const calcAll = months => db.brukare.reduce((acc, b) => addRes(acc, calcBP(b.id, months)), emptyRes());
+
+/* ============ Gemensamma vyblock ============ */
+function stackBar(res, showKvar = true) {
+  const base = Math.max(res.intakt, res.kostnad) || 1;
+  let h = '<div class="stack">';
+  for (const [k, , col] of CATS) if (res.cats[k] > 0) h += `<span style="width:${res.cats[k] / base * 100}%;background:${col}"></span>`;
+  if (showKvar && res.kvar > 0) h += `<span style="width:${res.kvar / base * 100}%;background:#cfe3dc"></span>`;
+  h += '</div><div class="legend">';
+  for (const [k, lab, col] of CATS) if (res.cats[k] > 0) h += `<span><i style="background:${col}"></i>${esc(lab)} ${pct(res.cats[k], res.intakt)}</span>`;
+  if (showKvar && res.kvar > 0) h += `<span><i style="background:#cfe3dc"></i>Över ${pct(res.kvar, res.intakt)}</span>`;
+  return h + '</div>';
+}
+function sumBlock(res, hero) {
+  return `<div class="sumgrid ${hero ? 'hero' : ''}">
+    <div><div class="lab">Intäkter</div><div class="val">${kr(res.intakt)}</div></div>
+    <div><div class="lab">Utgifter</div><div class="val">${kr(res.kostnad)}</div></div>
+    <div><div class="lab">Över</div><div class="val ${res.kvar < 0 ? 'neg' : 'pos'}">${kr(res.kvar)}</div></div>
+  </div>
+  <div class="small muted">${tim(res.timmar)}${res.beviljade ? ' av ' + tim(res.beviljade) + ' beviljade' : ''} · marginal ${pct(res.kvar, res.intakt)}${res.intakt ? ' · kostnad/tim ' + (res.timmar ? kr(res.kostnad / res.timmar) : '–') : ''}</div>
+  ${res.intakt || res.kostnad ? (hero ? stackBar(res, true).split('<div class="legend">')[0] : stackBar(res)) : ''}`;
+}
+
+/* ============ Toppfält & flikar ============ */
+const ICONS = {
+  oversikt: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  brukare: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.6c2.4.2 4 1.7 4.6 4.4"/></svg>',
+  installningar: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+function renderTop() {
+  const yearMode = ui.tab === 'oversikt' && ui.period === 'ar';
+  const showPick = ui.tab !== 'installningar';
+  $('#topbar').innerHTML = `<div class="topin"><div class="brand">Assistanskoll</div>${showPick ? `<div class="mpick"><button data-act="prev" aria-label="Föregående">‹</button><span>${yearMode ? 'Helår ' + yearOf(ui.month) : monthLabel(ui.month)}</span><button data-act="next" aria-label="Nästa">›</button></div>` : ''}</div>`;
+}
+function renderTabs() {
+  const t = [['oversikt', 'Översikt'], ['brukare', 'Brukare'], ['installningar', 'Inställningar']];
+  $('#tabs').innerHTML = t.map(([k, l]) => `<button data-act="tab" data-tab="${k}" class="${ui.tab === k ? 'on' : ''}">${ICONS[k]}${l}</button>`).join('');
+}
+function render() {
+  saveUI(); renderTop(); renderTabs();
+  const app = $('#app');
+  if (ui.tab === 'oversikt') app.innerHTML = viewOversikt();
+  else if (ui.tab === 'brukare') app.innerHTML = (ui.bid && getB(ui.bid)) ? viewBrukare(ui.bid) : viewBrukareList();
+  else app.innerHTML = viewSettings();
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800); }
+
+/* ============ Översikt ============ */
+function periodMonths() { return ui.period === 'ar' ? yearMonths(yearOf(ui.month)) : [ui.month]; }
+function viewOversikt() {
+  if (!db.brukare.length) return `<div class="card empty"><h1>Välkommen!</h1><p>Lägg upp din första brukare och dess assistenter. All data sparas bara här på telefonen.</p>
+    <button class="btn" data-act="newB">+ Lägg till brukare</button><button class="btn sec" data-act="demo">Visa med exempeldata</button></div>`;
+  const months = periodMonths();
+  const tot = calcAll(months);
+  let h = `<div class="seg"><button data-act="period" data-p="manad" class="${ui.period === 'manad' ? 'on' : ''}">Månad</button><button data-act="period" data-p="ar" class="${ui.period === 'ar' ? 'on' : ''}">Helår</button></div>`;
+  h += `<div class="card">${sumBlock(tot, true)}</div>`;
+  h += `<h2>Per brukare</h2><div class="card list">`;
+  for (const b of db.brukare) {
+    const r = calcBP(b.id, months);
+    h += `<button class="item" data-act="openB" data-id="${b.id}"><div class="l"><b>${esc(b.namn)}${b.aktiv === false ? '<span class="pill">inaktiv</span>' : ''}</b>
+      <span class="small muted">${r.started ? tim(r.timmar) + ' · in ' + kr(r.intakt) + ' · ut ' + kr(r.kostnad) : (ui.period === 'ar' ? 'Inga månader ifyllda' : 'Ej ifylld – tryck för att fylla i')}</span></div>
+      <div class="r ${r.kvar < 0 ? 'neg' : 'pos'}">${r.started ? kr(r.kvar) : ''}<div class="small muted">${r.started ? pct(r.kvar, r.intakt) : ''}</div></div><span class="chev">›</span></button>`;
+  }
+  h += `</div>`;
+  if (ui.period === 'ar') {
+    const y = yearOf(ui.month);
+    h += `<h2>Månad för månad ${y}</h2><div class="card tblwrap"><table class="tbl"><tr><th>Månad</th><th>Timmar</th><th>Intäkter</th><th>Utgifter</th><th>Över</th></tr>`;
+    for (const m of yearMonths(y)) {
+      const r = calcAll([m]);
+      h += `<tr${r.started ? ' data-act="gomonth" data-m="' + m + '" style="cursor:pointer"' : ''}><td>${MAN_KORT[+m.slice(5) - 1]}</td><td>${r.started ? FH.format(r.timmar) : '–'}</td><td>${r.started ? F0.format(r.intakt) : '–'}</td><td>${r.started ? F0.format(r.kostnad) : '–'}</td><td class="${r.kvar < 0 ? 'neg' : ''}">${r.started ? F0.format(r.kvar) : '–'}</td></tr>`;
+    }
+    h += `<tr style="font-weight:700"><td>Totalt</td><td>${FH.format(tot.timmar)}</td><td>${F0.format(tot.intakt)}</td><td>${F0.format(tot.kostnad)}</td><td>${F0.format(tot.kvar)}</td></tr></table></div>`;
+  }
+  if (tot.started) {
+    h += `<h2>Utgifter per kategori</h2><div class="card">`;
+    for (const [k, lab, col] of CATS) if (tot.cats[k]) h += `<div class="row"><div class="l"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${col};margin-right:7px"></i>${esc(lab)}</div><div class="r">${kr(tot.cats[k])}</div></div>`;
+    h += `<div class="row"><div class="l"><b>Summa utgifter</b></div><div class="r"><b>${kr(tot.kostnad)}</b></div></div></div>`;
+  }
+  h += `<h2>Export</h2><div class="btns"><button class="btn sec" data-act="repAll">Rapport alla brukare</button><button class="btn sec" data-act="csv">Exportera CSV</button></div>`;
+  return h;
+}
+
+/* ============ Brukarlista ============ */
+function viewBrukareList() {
+  let h = `<h1>Brukare</h1>`;
+  if (!db.brukare.length) h += `<div class="card empty"><p>Inga brukare ännu.</p></div>`;
+  else {
+    h += `<div class="card list">`;
+    for (const b of db.brukare) {
+      const n = assistOf(b.id).filter(a => a.aktiv !== false).length;
+      const r = calcB(ui.month, b.id);
+      h += `<button class="item" data-act="openB" data-id="${b.id}"><div class="l"><b>${esc(b.namn)}${b.aktiv === false ? '<span class="pill">inaktiv</span>' : ''}</b><span class="small muted">${n} assistent${n === 1 ? '' : 'er'}${r.started ? ' · över ' + kr(r.kvar) + ' i ' + MANADER[+ui.month.slice(5) - 1] : ''}</span></div><span class="chev">›</span></button>`;
+    }
+    h += `</div>`;
+  }
+  h += `<button class="btn" data-act="newB">+ Ny brukare</button>`;
+  return h;
+}
+
+/* ============ Brukare – månadsvy ============ */
+function viewBrukare(bid) {
+  const b = getB(bid);
+  const rec = ensureBM(ui.month, bid); save();
+  const M = db.months[ui.month];
+  const res = calcB(ui.month, bid);
+  const L = rec.last, dis = L ? 'disabled' : '';
+  const aids = Object.keys(M.a).filter(aid => M.a[aid].bid === bid);
+  aids.sort((x, y) => { const ax = getA(x), ay = getA(y); return (ax ? db.assistenter.indexOf(ax) : 999) - (ay ? db.assistenter.indexOf(ay) : 999); });
+  const prev = db.months[addMonth(ui.month, -1)];
+  const allZero = aids.every(aid => !(+M.a[aid].timmar)) && !rec.kostnader.length;
+
+  let h = `<button class="back" data-act="back">‹ Alla brukare</button>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px"><h1>${esc(b.namn)}</h1><button class="link" data-act="editB" data-id="${bid}">Redigera</button></div>
+  <div class="sub">${monthLabel(ui.month)}${L ? '<span class="pill lock">låst</span>' : ''}</div>
+  <div class="card" id="bsum">${sumBlock(res)}</div>
+  <div class="lockbar ${L ? '' : 'off'}"><label class="chk" style="padding:0"><input type="checkbox" data-act="lock" ${L ? 'checked' : ''}> Lås månaden (klar &amp; redovisad)</label></div>`;
+  if (!L && allZero && prev && prev.b[bid]) h += `<button class="btn ghost" data-act="copyPrev">Hämta värden från ${MANADER[+addMonth(ui.month, -1).slice(5) - 1]}</button>`;
+
+  // Intäkter
+  const auto = rec.timmarManuell == null;
+  h += `<h2>Intäkter från Försäkringskassan</h2><div class="card">
+    <div class="grid">
+      <div class="fld"><label>Schablonbelopp kr/tim</label><input inputmode="decimal" data-bind="b" data-f="schablon" value="${vstr(rec.schablon)}" ${dis}></div>
+      <div class="fld"><label>Beviljade timmar (valfritt)</label><input inputmode="decimal" data-bind="b" data-f="beviljade" value="${vstr(rec.beviljade)}" placeholder="0" ${dis}></div>
+      <div class="fld full"><label>Utförda assistanstimmar</label>
+        ${auto ? `<div class="row" style="padding:4px 2px"><div class="l"><b id="bauto">${tim(res.timmarAuto)}</b><div class="small muted">Summan av assistenternas timmar</div></div><button class="link" data-act="manTim" ${dis}>Ange själv</button></div>`
+          : `<div style="display:flex;gap:8px;align-items:center"><input inputmode="decimal" data-bind="b" data-f="timmarManuell" value="${vstr(rec.timmarManuell)}" placeholder="0" ${dis}><button class="link" data-act="autoTim" style="white-space:nowrap" ${dis}>Räkna automatiskt</button></div><div class="hint">Assistenternas summa: <span id="bauto">${tim(res.timmarAuto)}</span></div>`}
+      </div>
+    </div>
+    <div class="sect">Övriga intäkter</div>
+    <div class="lines">${rec.intakter.map((l, i) => lineRow('intakter', i, l, dis)).join('')}</div>
+    ${L ? '' : '<button class="link" data-act="addLine" data-list="intakter">+ Lägg till intäkt</button>'}
+    <div class="row" style="border-top:1px solid var(--line);margin-top:6px"><div class="l"><b>Intäkter totalt</b><div class="small muted" id="bintx">${tim(res.timmar)} × ${kr2(rec.schablon)}</div></div><div class="r"><b id="bint">${kr2(res.intakt)}</b></div></div>
+  </div>`;
+
+  // Assistenter
+  h += `<h2>Assistenter (${aids.length})</h2>`;
+  for (const aid of aids) h += assistCard(aid, M.a[aid], res.assist[aid], L);
+  if (!aids.length) h += `<div class="card muted small">Inga assistenter för den här månaden.</div>`;
+  if (!L) h += `<button class="btn sec" data-act="newA">+ Lägg till assistent</button>`;
+  const inaktiva = assistOf(bid).filter(a => a.aktiv === false || !M.a[a.id]).filter(a => !M.a[a.id]);
+  if (inaktiva.length && !L) h += `<div class="small muted" style="margin:4px 4px">Inaktiva: ${inaktiva.map(a => `<button class="link" data-act="editA" data-id="${a.id}">${esc(a.namn)}</button>`).join(', ')}</div>`;
+
+  // Brukarkostnader
+  h += `<h2>Övriga kostnader för brukaren</h2><div class="card">
+    <div class="fld"><label>AiAi – kostnad för brukaren denna månad (kr)</label><input inputmode="decimal" data-bind="b" data-f="aiai" value="${vstr(rec.aiai)}" placeholder="0" ${dis}></div>
+    <div class="lines">${rec.kostnader.map((l, i) => lineRow('kostnader', i, l, dis)).join('')}</div>
+    ${L ? '' : '<button class="link" data-act="addLine" data-list="kostnader">+ Lägg till kostnad</button>'}
+  </div>`;
+
+  h += `<h2>Rapport till brukaren</h2><div class="btns"><button class="btn" data-act="repB" data-p="manad">${MANADER[+ui.month.slice(5) - 1][0].toUpperCase() + MANADER[+ui.month.slice(5) - 1].slice(1)}</button><button class="btn sec" data-act="repB" data-p="ar">Helår ${yearOf(ui.month)}</button></div>`;
+  return h;
+}
+function lineRow(list, i, l, dis) {
+  return `<div class="ln"><input placeholder="Beskrivning" data-bind="line" data-list="${list}" data-i="${i}" data-f="text" value="${esc(l.text)}" ${dis}><input inputmode="decimal" placeholder="kr" data-bind="line" data-list="${list}" data-i="${i}" data-f="belopp" value="${vstr(l.belopp)}" ${dis}>${dis ? '<span></span>' : `<button class="x" data-act="delLine" data-list="${list}" data-i="${i}" aria-label="Ta bort">×</button>`}</div>`;
+}
+function aMeta(r, c) {
+  const lon = r.lonetyp === 'manad' ? kr(r.manadslon) + '/mån' : FH.format(r.timlon || 0) + ' kr/tim';
+  const sem = r.semTyp === 'sparad' ? 'sparar semester' : 'sem ' + FH.format(r.semPct || 0) + ' %';
+  const age = alderI(r.fodd, ui.month);
+  const kat = c ? c.agaKat : (r.agaKat || 'normal');
+  return `${lon} · ${sem}${age != null ? ' · ' + age + ' år' : ''}${kat !== 'normal' ? ' · AGA ' + AGA_KORT[kat] : ''}${r.foraMan ? ' · Fora' : ''}`;
+}
+function breakdown(c) {
+  const rows = [['Grundlön', c.lon], ...OB_TYPER.map(([k, l]) => [l, c[k]]), ['Övriga tillägg', c.tillagg], ['Sjuklön', c.sjuk], ['Semester', c.sem], ['Arbetsgivaravgift', c.aga], ['Fora', c.fora], ['Friskvård', c.friskvard], ['Resor', c.resor], ['Utlägg', c.utlagg], ['Övrigt', c.ovrigtA]];
+  return rows.filter(([, v]) => v).map(([l, v]) => `<div class="row"><div class="l">${l}</div><div class="r">${kr2(v)}</div></div>`).join('') + `<div class="row tot"><div class="l">Total kostnad</div><div class="r">${kr2(c.total)}</div></div>`;
+}
+const M_RATES = () => (db.months[ui.month] && db.months[ui.month].rates) || ratesSnapshot();
+function assistCard(aid, r, c, L) {
+  const a = getA(aid); const namn = a ? a.namn : '(borttagen)';
+  const open = ui.open[aid]; const dis = L ? 'disabled' : '';
+  let h = `<div class="acard"><button class="ahead" data-act="toggleA" data-id="${aid}"><div class="l"><b>${esc(namn)}</b><small id="am-${aid}">${aMeta(r, c)}</small></div><div class="r"><b id="at-${aid}">${kr(c.total)}</b><small id="ah-${aid}">${tim(c.timmar)}</small></div><span class="chev">${open ? '⌄' : '›'}</span></button>`;
+  if (!open) return h + '</div>';
+  const f = (field, label, opts = {}) => `<div class="fld ${opts.full ? 'full' : ''}"><label>${label}</label><input inputmode="${opts.text ? 'text' : 'decimal'}" data-bind="a" data-id="${aid}" data-f="${field}" value="${opts.text ? esc(r[field]) : vstr(r[field])}" placeholder="${opts.ph ?? '0'}" ${dis}>${opts.hint ? `<div class="hint">${opts.hint}</div>` : ''}</div>`;
+  h += `<div class="abody"><div class="sect">Arbetad tid & lön</div><div class="grid">
+    ${f('timmar', 'Timmar', { hint: 'Går att skriva 132:46' })}
+    ${r.lonetyp === 'manad' ? f('manadslon', 'Månadslön (kr)') : f('timlon', 'Timlön (kr)')}
+    ${f('sjuklon', 'Sjuklön (kr)')}
+    ${f('tillagg', 'Övriga tillägg (kr)', { hint: 'Övertid, jour m.m.' })}
+  </div>
+  <div class="sect">OB-tillägg – utbetalt totalt (kr)</div><div class="grid">
+    ${OB_TYPER.map(([k, l]) => f(k, l)).join('')}
+    <div class="fld" style="align-self:end"><div class="small muted">OB totalt</div><b id="aob-${aid}">${kr2(c.ob)}</b></div>
+  </div>
+  <div class="sect">Semester</div><div class="grid">
+    <div class="fld"><label>Semester</label><select data-bind="a" data-id="${aid}" data-f="semTyp" ${dis}><option value="manad" ${r.semTyp !== 'sparad' ? 'selected' : ''}>Ersättning varje månad</option><option value="sparad" ${r.semTyp === 'sparad' ? 'selected' : ''}>Sparar semester</option></select></div>
+    ${r.semTyp === 'sparad' ? f('semUttag', 'Semesterlön uttagen (kr)', { hint: 'Fyll bara i de månader semester tas ut' }) : f('semPct', 'Semesterersättning %', { ph: '12', hint: 'Räknas bara på tim-/månadslön, inte på OB' })}
+  </div>
+  <div class="sect">Ersättningar (utan arbetsgivaravgift)</div><div class="grid">
+    ${f('friskvard', 'Friskvårdsbidrag (kr)')}
+    ${f('resor', 'Resekostnader (kr)')}
+    ${f('utlagg', 'Utlägg (kr)')}
+    ${f('ovrigt', 'Övrigt (kr)')}
+    ${f('kommentar', 'Kommentar', { full: true, text: true, ph: 't.ex. vad utlägget gällde' })}
+  </div>
+  <div class="sect">Avgifter denna månad</div><div class="grid">
+    <div class="fld"><label>Arbetsgivaravgift</label><select data-bind="a" data-id="${aid}" data-f="agaKat" ${dis}>${Object.keys(AGA_LABEL).map(k => `<option value="${k}" ${(r.agaKat || 'normal') === k ? 'selected' : ''}>${AGA_LABEL[k]}</option>`).join('')}</select><div class="hint">${r.fodd ? 'Född ' + esc(r.fodd) + ' → ' + AGA_KORT[c.agaKat] : 'Inget födelsedatum'}</div></div>
+    <label class="chk full"><input type="checkbox" data-bind="a" data-id="${aid}" data-f="foraMan" ${r.foraMan ? 'checked' : ''} ${dis}> Försäkrad via Fora denna månad${r.foraMan ? ' <b style="margin-left:auto;white-space:nowrap">' + kr2(c.fora) + '</b>' : ''}</label>
+    ${r.foraMan ? `<div class="fld full"><label>Fora omfattar</label><select data-bind="a" data-id="${aid}" data-f="fora" ${dis}>${Object.keys(FORA_LABEL).filter(k => k !== 'ingen').map(k => `<option value="${k}" ${(r.fora || 'auto') === k ? 'selected' : ''}>${FORA_LABEL[k]}</option>`).join('')}</select><div class="hint">Auto: tjänstepension från 22 år till 65, försäkringar för alla. Satser under Inställningar.</div></div>` : ''}
+    <div class="fld"><label>Födelsedatum</label><input type="date" data-bind="a" data-id="${aid}" data-f="fodd" data-t="text" value="${esc(r.fodd || '')}" ${dis}></div>
+    <div class="fld"><label>Lönetyp</label><select data-bind="a" data-id="${aid}" data-f="lonetyp" ${dis}><option value="tim" ${r.lonetyp !== 'manad' ? 'selected' : ''}>Timlön</option><option value="manad" ${r.lonetyp === 'manad' ? 'selected' : ''}>Månadslön</option></select></div>
+  </div>
+  <div class="bd" id="ab-${aid}">${breakdown(c)}</div>
+  ${a ? `<button class="link" data-act="editA" data-id="${aid}">Ändra grunduppgifter för ${esc(a.namn)}</button>` : ''}
+  </div></div>`;
+  return h;
+}
+function refreshBrukare() {
+  const bid = ui.bid; const M = db.months[ui.month]; if (!M) return;
+  const rec = M.b[bid]; const res = calcB(ui.month, bid);
+  const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  set('bsum', sumBlock(res));
+  set('bauto', tim(res.timmarAuto));
+  set('bint', kr2(res.intakt));
+  set('bintx', tim(res.timmar) + ' × ' + kr2(rec.schablon));
+  for (const [aid, c] of Object.entries(res.assist)) {
+    set('at-' + aid, kr(c.total)); set('aob-' + aid, kr2(c.ob)); set('ah-' + aid, tim(c.timmar)); set('ab-' + aid, breakdown(c)); set('am-' + aid, aMeta(M.a[aid], c));
+  }
+}
+
+/* ============ Inställningar ============ */
+function viewSettings() {
+  const s = db.settings;
+  const f = (path, label, hint) => { const v = path.split('.').reduce((o, k) => o[k], s); return `<div class="fld"><label>${label}</label><input inputmode="decimal" data-bind="s" data-f="${path}" value="${vstr(v)}" placeholder="0">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`; };
+  return `<h1>Inställningar</h1>
+  <h2>Företag</h2><div class="card grid">
+    <div class="fld full"><label>Företagsnamn (visas i rapporter)</label><input data-bind="s" data-f="foretag" data-t="text" value="${esc(s.foretag)}"></div>
+    <div class="fld full"><label>Organisationsnummer</label><input data-bind="s" data-f="orgnr" data-t="text" value="${esc(s.orgnr)}" placeholder="556xxx-xxxx"></div>
+  </div>
+  <h2>Standardvärden för nya månader</h2><div class="card grid">
+    ${f('schablon', 'Schablonbelopp kr/tim', '2026: 347,70 kr')}
+    ${f('aiai', 'AiAi kr/brukare/mån', 'Kan ändras per brukare')}
+    ${f('semPct', 'Semesterersättning %', 'Förval för nya assistenter')}
+  </div>
+  <h2>Arbetsgivaravgifter (%)</h2><div class="card grid">
+    ${f('aga.normal', 'Normal', '31,42 % år 2026')}
+    ${f('aga.ung', 'Ung 19–23 år', '20,81 % apr 2026–sep 2027')}
+    ${f('aga.ungTak', 'Tak för ung-sats (kr/mån)', 'Full avgift på lön över taket')}
+    ${f('aga.aldre', '67 år eller äldre', '10,21 %')}
+    <div class="note full">Avgiften räknas på den månad assistenten arbetade, oavsett om lönen betalas ut samma månad eller i efterskott. Alla kostnader hamnar alltså på arbetsmånaden.</div>
+  </div>
+  <h2>Fora – försäkringar & tjänstepension</h2><div class="card">
+    <div class="grid">
+      ${f('foraPension', 'Tjänstepension %', 'Avtalspension SAF-LO, 22–64 år')}
+      ${f('foraFors', 'Försäkringar %', 'TGL + TFA (+ TSL med kollektivavtal)')}
+      ${f('pensionTak', 'Pensionstak kr/mån', '30 % på lön över taket')}
+    </div>
+    <div class="btns" style="margin-top:10px"><button class="btn sec sm" data-act="foraPreset" data-p="utan">Utan kollektivavtal</button><button class="btn sec sm" data-act="foraPreset" data-p="sn">Med kollektivavtal</button></div>
+    <div class="note"><p>Fora räknas bara för de assistenter och månader där du kryssat i ”Försäkrad via Fora” på assistenten. Utan kollektivavtal kan försäkringarna tecknas hos Fora, men inte omställningsstödet. Ungefärlig premie 2026: tjänstepension 4,40 % + försäkringar 0,11 % = 4,51 % av lönesumman. Med kollektivavtal blir det 4,85 %. Jämför med offert eller faktura från Fora.</p></div>
+  </div>
+  <div class="card note"><p>Ändrade satser gäller automatiskt för innevarande och kommande månader som inte är låsta. Äldre månader behåller sina satser. Vill du även uppdatera äldre månader:</p>
+    <button class="btn ghost" data-act="applyRates">Använd satserna från ${monthLabel(ui.month)} och framåt</button></div>
+  <h2>Säkerhetskopia</h2><div class="card">
+    <p class="note">All data finns bara i den här appen på telefonen. Gör en säkerhetskopia regelbundet och spara den i t.ex. Filer/iCloud.${db.savedAt ? ' Senast sparat ' + new Date(db.savedAt).toLocaleString('sv-SE') + '.' : ''}</p>
+    <div class="btns"><button class="btn" data-act="backup">Exportera</button><button class="btn sec" data-act="import">Importera</button></div>
+  </div>
+  <h2>Övrigt</h2><div class="card">
+    <button class="btn danger" data-act="wipe">Radera all data</button>
+    <p class="note">Assistanskoll v1.5 · fungerar offline · ingen data skickas någonstans.</p>
+  </div>`;
+}
+
+/* ============ Modaler ============ */
+function openModal(html) { const m = $('#modal'); m.innerHTML = `<div class="sheet">${html}</div>`; m.hidden = false; }
+function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
+function modalVals() { const o = {}; document.querySelectorAll('#modal [name]').forEach(el => { o[el.name] = el.type === 'checkbox' ? el.checked : el.value; }); return o; }
+
+function modalB(id) {
+  const b = id ? getB(id) : { namn: '', aiai: '', schablon: '', anteckning: '', aktiv: true };
+  openModal(`<div class="sheethead"><button data-act="close">Avbryt</button><b>${id ? 'Redigera brukare' : 'Ny brukare'}</b><button data-act="saveB" data-id="${id || ''}">Spara</button></div>
+  <div class="card grid">
+    <div class="fld full"><label>Namn</label><input name="namn" value="${esc(b.namn)}" placeholder="För- och efternamn" autocomplete="off"></div>
+    <div class="fld"><label>AiAi kr/mån</label><input name="aiai" inputmode="decimal" value="${vstr(b.aiai)}" placeholder="${vstr(db.settings.aiai) || '0'}"></div>
+    <div class="fld"><label>Eget schablonbelopp</label><input name="schablon" inputmode="decimal" value="${vstr(b.schablon)}" placeholder="${vstr(db.settings.schablon)}"><div class="hint">Tomt = standard. Fyll i vid förhöjt belopp.</div></div>
+    <div class="fld full"><label>Anteckning</label><textarea name="anteckning" rows="2">${esc(b.anteckning)}</textarea></div>
+    <label class="chk full"><input type="checkbox" name="aktiv" ${b.aktiv !== false ? 'checked' : ''}> Aktiv</label>
+    ${id ? `<label class="chk full"><input type="checkbox" name="upd" checked> Uppdatera även ${monthLabel(ui.month)} (om ej låst)</label>` : ''}
+  </div>
+  ${id ? `<button class="btn danger" data-act="delB" data-id="${id}">Ta bort brukare</button>` : ''}`);
+}
+function modalA(id) {
+  const s = db.settings;
+  const a = id ? getA(id) : { namn: '', fodd: '', lonetyp: 'tim', timlon: '', manadslon: '', semTyp: 'manad', semPct: s.semPct, agaKat: 'auto', fora: 'auto', aktiv: true };
+  openModal(`<div class="sheethead"><button data-act="close">Avbryt</button><b>${id ? 'Assistent' : 'Ny assistent'}</b><button data-act="saveA" data-id="${id || ''}">Spara</button></div>
+  <div class="card grid">
+    <div class="fld full"><label>Namn</label><input name="namn" value="${esc(a.namn)}" autocomplete="off"></div>
+    <div class="fld full"><label>Födelsedatum</label><input type="date" name="fodd" value="${esc(a.fodd || '')}"><div class="hint">Används för att räkna rätt arbetsgivaravgift efter ålder</div></div>
+    <div class="fld"><label>Lönetyp</label><select name="lonetyp"><option value="tim" ${a.lonetyp !== 'manad' ? 'selected' : ''}>Timlön</option><option value="manad" ${a.lonetyp === 'manad' ? 'selected' : ''}>Månadslön</option></select></div>
+    <div class="fld"><label>Timlön (kr)</label><input name="timlon" inputmode="decimal" value="${vstr(a.timlon)}"></div>
+    <div class="fld"><label>Månadslön (kr)</label><input name="manadslon" inputmode="decimal" value="${vstr(a.manadslon)}"><div class="hint">Används vid månadslön</div></div>
+    <div class="fld"><label>Semester</label><select name="semTyp"><option value="manad" ${a.semTyp !== 'sparad' ? 'selected' : ''}>Ersättning varje månad</option><option value="sparad" ${a.semTyp === 'sparad' ? 'selected' : ''}>Sparar semester</option></select></div>
+    <div class="fld"><label>Semesterersättning %</label><input name="semPct" inputmode="decimal" value="${vstr(a.semPct)}"><div class="hint">Används när den betalas varje månad</div></div>
+    <div class="fld full"><label>Arbetsgivaravgift</label><select name="agaKat">${Object.keys(AGA_LABEL).map(k => `<option value="${k}" ${(a.agaKat || 'normal') === k ? 'selected' : ''}>${AGA_LABEL[k]}</option>`).join('')}</select></div>
+    <label class="chk full"><input type="checkbox" name="foraMan" ${a.foraMan ? 'checked' : ''}> Försäkrad via Fora (förval för nya månader)</label>
+    <div class="fld full"><label>Fora omfattar</label><select name="fora">${Object.keys(FORA_LABEL).filter(k => k !== 'ingen').map(k => `<option value="${k}" ${a.fora === k ? 'selected' : ''}>${FORA_LABEL[k]}</option>`).join('')}</select></div>
+    <label class="chk full"><input type="checkbox" name="aktiv" ${a.aktiv !== false ? 'checked' : ''}> Aktiv (läggs in automatiskt i nya månader)</label>
+    ${id ? `<label class="chk full"><input type="checkbox" name="upd" checked> Uppdatera även ${monthLabel(ui.month)} (om ej låst)</label>` : ''}
+  </div>
+  ${id ? `<button class="btn danger" data-act="delA" data-id="${id}">Ta bort assistent</button>` : ''}`);
+}
+
+/* ============ Rapport ============ */
+let rep = null;
+function openReport(o) { rep = Object.assign({ namn: true, perA: true }, o); $('#report').hidden = false; renderReport(); $('#report').scrollTop = 0; }
+function renderReport() {
+  $('#report').innerHTML = `<div class="rtool"><div class="in"><div class="top"><button class="btn ghost sm" data-act="repClose">‹ Stäng</button><div style="display:flex;gap:6px"><button class="btn sec sm" data-act="repShare">Dela</button><button class="btn sm" data-act="repPrint">PDF / Skriv ut</button></div></div>
+    <div class="opts"><label><input type="checkbox" data-act="repOpt" data-o="perA" ${rep.perA ? 'checked' : ''}> ${rep.bid ? 'Visa per assistent' : 'Visa per brukare'}</label>${rep.bid ? `<label><input type="checkbox" data-act="repOpt" data-o="namn" ${rep.namn ? 'checked' : ''}> Visa assistenternas namn</label>` : ''}</div></div></div>
+    ${reportDoc(rep)}`;
+}
+function reportDoc(o) {
+  const s = db.settings;
+  const months = o.months;
+  const res = o.bid ? calcBP(o.bid, months) : calcAll(months);
+  const isYear = months.length > 1;
+  const per = isYear ? 'Helår ' + yearOf(months[0]) + ' (' + res.nMonths + ' månad' + (res.nMonths === 1 ? '' : 'er') + ' med uppgifter)' : monthLabel(months[0]);
+  const b = o.bid ? getB(o.bid) : null;
+  const schab = [...res.schabloner];
+  const directCost = res.kostnad;
+  let h = `<div class="rep">
+  <div class="rep-head"><div><div class="rep-co">${esc(s.foretag || 'Assistansanordnare')}</div>${s.orgnr ? `<div style="color:#666">Org.nr ${esc(s.orgnr)}</div>` : ''}</div>
+  <div class="rep-title">Ekonomisk redovisning<small>Personlig assistans – intäkter och kostnader</small></div></div>
+  <div class="rep-meta"><span>${b ? 'Brukare' : 'Omfattning'}</span><b>${b ? esc(b.namn) : 'Samtliga brukare (' + db.brukare.length + ')'}</b><span>Period</span><b>${esc(per)}</b><span>Upprättad</span><span>${new Date().toLocaleDateString('sv-SE')}</span></div>`;
+  if (!res.started) return h + `<p>Det finns inga registrerade uppgifter för perioden.</p></div>`;
+  h += `<div class="rep-big"><div><small>Intäkter</small><b>${kr2(res.intakt)}</b></div><div><small>Kostnader</small><b>${kr2(res.kostnad)}</b></div><div><small>Kvar hos anordnaren</small><b>${kr2(res.kvar)}</b></div></div>`;
+  if (res.intakt > 0) h += `<div class="lead">Av varje 100 kr i assistansersättning har <b>${F2.format(r2(directCost / res.intakt * 100))} kr</b> gått till assistansen – löner, semester, arbetsgivaravgifter, försäkringar, personalkostnader och schemasystem.</div>`;
+
+  // Intäkter
+  h += `<h3>Intäkter</h3><table><tr><th>Post</th><th>Underlag</th><th>Belopp</th></tr>
+    <tr><td>Assistansersättning från Försäkringskassan</td><td>${FH.format(res.timmar)} tim × ${schab.length === 1 ? F2.format(schab[0]) + ' kr' : 'schablon'}</td><td>${kr2(res.schablonInt)}</td></tr>`;
+  for (const l of res.lines.filter(l => l.intakt)) h += `<tr><td>${esc(l.text)}</td><td>${isYear ? MAN_KORT[+l.m.slice(5) - 1] : ''}${!o.bid ? ' ' + esc(getB(l.bid)?.namn || '') : ''}</td><td>${kr2(l.belopp)}</td></tr>`;
+  h += `<tr class="sum"><td>Summa intäkter</td><td></td><td>${kr2(res.intakt)}</td></tr></table>`;
+  if (res.beviljade) h += `<p style="color:#555;margin:4px 0">Utförda timmar: ${FH.format(res.timmar)} av ${FH.format(res.beviljade)} beviljade (${pct(res.timmar, res.beviljade)}).</p>`;
+
+  // Fördelning
+  const base = Math.max(res.intakt, res.kostnad) || 1;
+  h += `<h3>Så används pengarna</h3><div class="bigbar">${CATS.filter(c => res.cats[c[0]] > 0).map(c => `<span style="width:${res.cats[c[0]] / base * 100}%;background:${c[2]}"></span>`).join('')}${res.kvar > 0 ? `<span style="width:${res.kvar / base * 100}%;background:#cfe3dc"></span>` : ''}</div>
+    <table><tr><th>Kostnad</th><th>Belopp</th><th>Andel av intäkterna</th></tr>`;
+  for (const [k, lab, col] of CATS) if (res.cats[k]) h += `<tr><td><span class="bar" style="width:10px;background:${col};margin-right:6px"></span>${esc(lab)}</td><td>${kr2(res.cats[k])}</td><td>${pct(res.cats[k], res.intakt)}</td></tr>`;
+  h += `<tr class="sum"><td>Summa kostnader</td><td>${kr2(res.kostnad)}</td><td>${pct(res.kostnad, res.intakt)}</td></tr>
+    <tr class="kv"><td>Kvar hos anordnaren<div style="font-weight:400;font-size:11px;color:#555">Administration, arbetsledning, lönehantering, lokaler, övriga omkostnader och resultat</div></td><td>${kr2(res.kvar)}</td><td>${pct(res.kvar, res.intakt)}</td></tr></table>`;
+  if (res.cats.ob) {
+    const obSum = Object.fromEntries(OB_TYPER.map(([k]) => [k, r2(Object.values(res.assist).reduce((x, c) => x + (c[k] || 0), 0))]));
+    h += `<h3>Specifikation OB-tillägg</h3><table><tr><th>Typ</th><th>Belopp</th></tr>${OB_TYPER.filter(([k]) => obSum[k]).map(([k, l]) => `<tr><td>${l}</td><td>${kr2(obSum[k])}</td></tr>`).join('')}<tr class="sum"><td>Summa OB</td><td>${kr2(res.cats.ob)}</td></tr></table>`;
+  }
+
+  // Per assistent / per brukare
+  if (o.perA && o.bid) {
+    const ids = Object.keys(res.assist).filter(aid => res.assist[aid].total || res.assist[aid].timmar);
+    if (ids.length) {
+      const cols = c => [FH.format(c.timmar), F2.format(c.lon), F2.format(c.ob), F2.format(r2(c.tillagg + c.sjuk)), F2.format(c.sem), F2.format(c.aga), F2.format(c.fora), F2.format(r2(c.friskvard + c.resor + c.utlagg + c.ovrigtA))];
+      h += `<h3>Kostnad per assistent</h3><div class="wrap"><table><tr><th>Assistent</th><th>Timmar</th><th>Grundlön</th><th>OB</th><th>Övr. lön*</th><th>Semester</th><th>Arb.giv.avg.</th><th>Fora</th><th>Ersättn.**</th><th>Totalt</th></tr>`;
+      ids.forEach((aid, i) => { const c = res.assist[aid]; const n = o.namn ? (getA(aid)?.namn || 'Assistent') : 'Assistent ' + (i + 1);
+        h += `<tr><td>${esc(n)}</td>${cols(c).map(v => `<td>${v}</td>`).join('')}<td><b>${F2.format(c.total)}</b></td></tr>`; });
+      const t = ids.reduce((a, aid) => { for (const k in res.assist[aid]) if (typeof res.assist[aid][k] === 'number') a[k] = r2((a[k] || 0) + res.assist[aid][k]); return a; }, {});
+      h += `<tr class="sum"><td>Summa</td>${cols(t).map(v => `<td>${v}</td>`).join('')}<td>${F2.format(t.total)}</td></tr></table></div>
+      <p style="font-size:11px;color:#666;margin:4px 0">*Övrig lön = övriga lönetillägg (t.ex. övertid) och sjuklön. **Ersättningar = friskvårdsbidrag, resekostnader, utlägg och övrigt. Semesterersättning beräknas på grundlönen (tim-/månadslön), inte på OB. Belopp i kronor.</p>`;
+    }
+  } else if (o.perA && !o.bid) {
+    h += `<h3>Per brukare</h3><div class="wrap"><table><tr><th>Brukare</th><th>Timmar</th><th>Intäkter</th><th>Kostnader</th><th>Kvar</th><th>Andel kvar</th></tr>`;
+    for (const bb of db.brukare) { const r = calcBP(bb.id, months); if (!r.started) continue;
+      h += `<tr><td>${esc(bb.namn)}</td><td>${FH.format(r.timmar)}</td><td>${F2.format(r.intakt)}</td><td>${F2.format(r.kostnad)}</td><td>${F2.format(r.kvar)}</td><td>${pct(r.kvar, r.intakt)}</td></tr>`; }
+    h += `<tr class="sum"><td>Summa</td><td>${FH.format(res.timmar)}</td><td>${F2.format(res.intakt)}</td><td>${F2.format(res.kostnad)}</td><td>${F2.format(res.kvar)}</td><td>${pct(res.kvar, res.intakt)}</td></tr></table></div>`;
+  }
+
+  // Övriga kostnader specifikation
+  const cl = res.lines.filter(l => !l.intakt);
+  if (cl.length) {
+    h += `<h3>Specifikation övriga kostnader</h3><table><tr><th>Kostnad</th>${isYear ? '<th>Månad</th>' : ''}${!o.bid ? '<th>Brukare</th>' : ''}<th>Belopp</th></tr>`;
+    for (const l of cl) h += `<tr><td>${esc(l.text)}</td>${isYear ? `<td>${MAN_KORT[+l.m.slice(5) - 1]}</td>` : ''}${!o.bid ? `<td>${esc(getB(l.bid)?.namn || '')}</td>` : ''}<td>${kr2(l.belopp)}</td></tr>`;
+    h += `</table>`;
+  }
+
+  // Månad för månad
+  if (isYear) {
+    h += `<h3>Månad för månad</h3><table><tr><th>Månad</th><th>Timmar</th><th>Intäkter</th><th>Kostnader</th><th>Kvar</th></tr>`;
+    for (const m of months) { const r = o.bid ? calcB(m, o.bid) : calcAll([m]); if (!r.started) continue;
+      h += `<tr><td>${MANADER[+m.slice(5) - 1]}</td><td>${FH.format(r.timmar)}</td><td>${F2.format(r.intakt)}</td><td>${F2.format(r.kostnad)}</td><td>${F2.format(r.kvar)}</td></tr>`; }
+    h += `<tr class="sum"><td>Summa</td><td>${FH.format(res.timmar)}</td><td>${F2.format(res.intakt)}</td><td>${F2.format(res.kostnad)}</td><td>${F2.format(res.kvar)}</td></tr></table>`;
+  }
+
+  const rt = db.months[months.find(m => db.months[m]) || months[0]]?.rates || ratesSnapshot();
+  h += `<div class="foot"><b>Beräkningsgrunder.</b> Intäkter = utförda assistanstimmar × schablonbelopp enligt beslut från Försäkringskassan. Arbetsgivaravgift ${FH.format(rt.aga.normal)} % (${FH.format(rt.aga.ung)} % för unga 19–23 år upp till ${F0.format(rt.aga.ungTak)} kr/mån, ${FH.format(rt.aga.aldre)} % för 67 år och äldre) beräknas på lön inklusive semesterersättning. Semesterersättning beräknas på grundlönen, inte på OB-tillägg. ${!res.cats.fora ? '' : `För assistenter försäkrade via Fora ingår försäkringar och tjänstepension med ${FH.format(r2(rt.foraPension + rt.foraFors))} % av lönesumman (pension från 22 till 65 år). `}Friskvårdsbidrag, resekostnader och utlägg redovisas till faktiskt belopp. Kostnader enligt anordnarens löneunderlag. Belopp i svenska kronor.</div></div>`;
+  return h;
+}
+function reportStandalone() {
+  const css = [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(t => t.startsWith('.rep') || t.startsWith('@media (max-width: 560px)')).join('\n');
+  const title = rep.bid ? (getB(rep.bid)?.namn || 'Rapport') : 'Alla brukare';
+  return `<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Redovisning ${esc(title)}</title><style>body{margin:0;background:#f2f2f2}${css}@media print{body{background:#fff}.rep{box-shadow:none;margin:0;padding:0}}</style></head><body>${reportDoc(rep)}</body></html>`;
+}
+function fileSafe(s) { return String(s).normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().replace(/\s+/g, ' '); }
+
+/* ============ Export ============ */
+async function shareFile(name, content, type) {
+  const blob = new Blob([content], { type });
+  try {
+    const file = new File([blob], name, { type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+}
+function csvExport() {
+  const months = periodMonths();
+  const n = v => String(r2(v || 0)).replace('.', ',');
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['Månad', 'Brukare', 'Timmar', 'Schablon', 'Intäkter', ...CATS.map(c => c[1]), 'Kostnader totalt', 'Över'].map(q).join(';')];
+  for (const m of months) for (const b of db.brukare) { const r = calcB(m, b.id); if (!r.started) continue;
+    rows.push([q(m), q(b.namn), n(r.timmar), n([...r.schabloner][0]), n(r.intakt), ...CATS.map(c => n(r.cats[c[0]])), n(r.kostnad), n(r.kvar)].join(';')); }
+  rows.push('');
+  rows.push(['Månad', 'Brukare', 'Assistent', 'Timmar', 'Grundlön', ...OB_TYPER.map(o => o[1]), 'Övriga tillägg', 'Sjuklön', 'Semester', 'Lönesumma', 'AGA-kategori', 'Arbetsgivaravgift', 'Fora', 'Friskvård', 'Resor', 'Utlägg', 'Övrigt', 'Total kostnad', 'Kommentar'].map(q).join(';'));
+  for (const m of months) { const M = db.months[m]; if (!M) continue;
+    for (const [aid, r] of Object.entries(M.a)) { if (!M.b[r.bid]) continue; const c = calcA(r, M.rates, m);
+      rows.push([q(m), q(getB(r.bid)?.namn), q(getA(aid)?.namn), n(c.timmar), n(c.lon), ...OB_TYPER.map(([k]) => n(c[k])), n(c.tillagg), n(c.sjuk), n(c.sem), n(c.lonesumma), q(AGA_KORT[c.agaKat]), n(c.aga), n(c.fora), n(c.friskvard), n(c.resor), n(c.utlagg), n(c.ovrigtA), n(c.total), q(r.kommentar)].join(';')); } }
+  const name = 'Assistanskoll ' + (ui.period === 'ar' ? yearOf(ui.month) : ui.month) + '.csv';
+  shareFile(name, '﻿' + rows.join('\r\n'), 'text/csv');
+}
+
+/* ============ Händelser ============ */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  if (t.tagName === 'INPUT' && t.type === 'checkbox' && !['lock', 'repOpt', 'foraToggle'].includes(t.dataset.act)) return;
+  const act = t.dataset.act, id = t.dataset.id;
+  const M = db.months[ui.month];
+  switch (act) {
+    case 'tab': ui.tab = t.dataset.tab; if (ui.tab !== 'brukare') ui.bid = ui.bid; render(); window.scrollTo(0, 0); break;
+    case 'prev': case 'next': { const d = act === 'next' ? 1 : -1; ui.month = (ui.tab === 'oversikt' && ui.period === 'ar') ? addMonth(ui.month, 12 * d) : addMonth(ui.month, d); render(); break; }
+    case 'period': ui.period = t.dataset.p; render(); break;
+    case 'gomonth': ui.month = t.dataset.m; ui.period = 'manad'; render(); window.scrollTo(0, 0); break;
+    case 'openB': ui.tab = 'brukare'; ui.bid = id; render(); window.scrollTo(0, 0); break;
+    case 'back': ui.bid = null; render(); window.scrollTo(0, 0); break;
+    case 'newB': modalB(null); break;
+    case 'editB': modalB(id); break;
+    case 'newA': modalA(null); break;
+    case 'editA': modalA(id); break;
+    case 'close': closeModal(); break;
+    case 'toggleA': ui.open[id] = !ui.open[id]; { const y = window.scrollY; render(); window.scrollTo(0, y); } break;
+    case 'saveB': saveB(id); break;
+    case 'saveA': saveA(id); break;
+    case 'delB': if (confirm('Ta bort brukaren, alla assistenter och all historik för brukaren? Detta går inte att ångra.')) {
+        db.assistenter = db.assistenter.filter(a => a.bid !== id); db.brukare = db.brukare.filter(b => b.id !== id);
+        for (const MM of Object.values(db.months)) { delete MM.b[id]; for (const aid in MM.a) if (MM.a[aid].bid === id) delete MM.a[aid]; }
+        ui.bid = null; save(true); closeModal(); render(); } break;
+    case 'delA': if (confirm('Ta bort assistenten och alla dess månadsuppgifter? Vill du bara sluta lägga in hen i nya månader – avmarkera ”Aktiv” i stället.')) {
+        db.assistenter = db.assistenter.filter(a => a.id !== id); for (const MM of Object.values(db.months)) delete MM.a[id];
+        save(true); closeModal(); render(); } break;
+    case 'lock': { const rec = M.b[ui.bid]; rec.last = t.checked; save(true); const y = window.scrollY; render(); window.scrollTo(0, y); break; }
+    case 'manTim': { const rec = M.b[ui.bid]; rec.timmarManuell = calcB(ui.month, ui.bid).timmarAuto; save(); const y = window.scrollY; render(); window.scrollTo(0, y); break; }
+    case 'autoTim': { M.b[ui.bid].timmarManuell = null; save(); const y = window.scrollY; render(); window.scrollTo(0, y); break; }
+    case 'addLine': { M.b[ui.bid][t.dataset.list].push({ id: uid(), text: '', belopp: 0 }); save(); const y = window.scrollY; render(); window.scrollTo(0, y); break; }
+    case 'delLine': { M.b[ui.bid][t.dataset.list].splice(+t.dataset.i, 1); save(); const y = window.scrollY; render(); window.scrollTo(0, y); break; }
+    case 'copyPrev': copyPrev(); break;
+    case 'repB': openReport({ bid: ui.bid, months: t.dataset.p === 'ar' ? yearMonths(yearOf(ui.month)) : [ui.month] }); break;
+    case 'repAll': openReport({ bid: null, months: periodMonths() }); break;
+    case 'repClose': $('#report').hidden = true; $('#report').innerHTML = ''; break;
+    case 'repOpt': rep[t.dataset.o] = t.checked; renderReport(); break;
+    case 'repPrint': window.print(); break;
+    case 'repShare': { const nm = rep.bid ? getB(rep.bid)?.namn : 'Alla brukare'; const pr = rep.months.length > 1 ? String(yearOf(rep.months[0])) : rep.months[0];
+        shareFile(fileSafe('Redovisning ' + nm + ' ' + pr) + '.html', reportStandalone(), 'text/html'); break; }
+    case 'csv': csvExport(); break;
+    case 'backup': shareFile('Assistanskoll backup ' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(db, null, 1), 'application/json'); break;
+    case 'import': $('#importfile').click(); break;
+    case 'wipe': if (confirm('Radera ALL data i appen?') && confirm('Är du helt säker? Exportera en säkerhetskopia först om du är osäker.')) { db = freshDb(); ui.bid = null; save(true); render(); } break;
+    case 'demo': loadDemo(); break;
+    case 'foraPreset': db.settings.foraPension = 4.40; db.settings.foraFors = t.dataset.p === 'sn' ? 0.45 : 0.11; applyRatesFrom(thisMonth()); save(); render(); toast('Fora-satser uppdaterade'); break;
+    case 'foraToggle': db.settings.foraAktiv = t.checked; applyRatesFrom(thisMonth()); save(); { const y = window.scrollY; render(); window.scrollTo(0, y); } break;
+    case 'applyRates': { const n = applyRatesFrom(ui.month); save(); toast(n + ' månad(er) uppdaterade'); break; }
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target; const bind = t.dataset && t.dataset.bind; if (!bind || t.tagName === 'SELECT' || t.type === 'checkbox') return;
+  const f = t.dataset.f;
+  if (bind === 's') {
+    if (t.dataset.t === 'text') db.settings[f] = t.value;
+    else { const p = f.split('.'); let o = db.settings; while (p.length > 1) o = o[p.shift()]; o[p[0]] = parseNum(t.value); }
+    if (!['foretag', 'orgnr', 'schablon', 'aiai', 'semPct'].includes(f)) applyRatesFrom(thisMonth());
+    save(); return;
+  }
+  const M = db.months[ui.month]; if (!M) return;
+  if (bind === 'a') { const r = M.a[t.dataset.id]; if (!r) return; r[f] = (f === 'kommentar' || f === 'fodd') ? t.value : parseNum(t.value); }
+  else if (bind === 'b') { const rec = M.b[ui.bid]; rec[f] = parseNum(t.value); }
+  else if (bind === 'line') { const l = M.b[ui.bid][t.dataset.list][+t.dataset.i]; if (!l) return; l[f] = f === 'text' ? t.value : parseNum(t.value); }
+  save(); refreshBrukare();
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'importfile') { const file = t.files[0]; if (!file) return; const fr = new FileReader();
+    fr.onload = () => { try { const d = JSON.parse(fr.result); if (!d || !Array.isArray(d.brukare) || !d.months) throw new Error('Filen ser inte ut som en säkerhetskopia från Assistanskoll.');
+        if (confirm('Ersätta all nuvarande data med säkerhetskopian (' + d.brukare.length + ' brukare)?')) { localStorage.setItem(KEY, JSON.stringify(d)); db = load(); ui.bid = null; render(); toast('Säkerhetskopia inläst'); } }
+      catch (err) { alert('Kunde inte läsa filen: ' + err.message); } t.value = ''; };
+    fr.readAsText(file); return; }
+  if (t.tagName === 'SELECT' && t.dataset.bind === 's') { db.settings[t.dataset.f] = t.value; applyRatesFrom(thisMonth()); save(); toast('Sparat'); return; }
+  if (t.dataset.bind !== 'a' || !(t.tagName === 'SELECT' || t.type === 'checkbox')) return;
+  const r = db.months[ui.month]?.a[t.dataset.id]; if (!r) return;
+  r[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value;
+  if (t.dataset.f === 'foraMan' && t.checked && (!r.fora || r.fora === 'ingen')) r.fora = 'auto';
+  if (t.dataset.f === 'semTyp' && t.value === 'manad' && !r.semPct) r.semPct = db.settings.semPct;
+  save(); const y = window.scrollY; render(); window.scrollTo(0, y);
+});
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+function saveB(id) {
+  const v = modalVals(); if (!v.namn.trim()) { alert('Fyll i namn.'); return; }
+  const data = { namn: v.namn.trim(), aiai: v.aiai === '' ? '' : parseNum(v.aiai), schablon: v.schablon === '' ? '' : parseNum(v.schablon), anteckning: v.anteckning, aktiv: v.aktiv };
+  if (id) { Object.assign(getB(id), data);
+    const rec = db.months[ui.month]?.b[id];
+    if (v.upd && rec && !rec.last) { rec.aiai = data.aiai === '' ? db.settings.aiai : data.aiai; rec.schablon = data.schablon || db.settings.schablon; } }
+  else { const nb = Object.assign({ id: uid() }, data); db.brukare.push(nb); ui.tab = 'brukare'; ui.bid = nb.id; }
+  save(true); closeModal(); render();
+}
+function saveA(id) {
+  const v = modalVals(); if (!v.namn.trim()) { alert('Fyll i namn.'); return; }
+  const data = { namn: v.namn.trim(), fodd: v.fodd || '', lonetyp: v.lonetyp, timlon: parseNum(v.timlon), manadslon: parseNum(v.manadslon), semTyp: v.semTyp, semPct: parseNum(v.semPct), agaKat: v.agaKat, fora: v.fora, foraMan: !!v.foraMan, aktiv: v.aktiv };
+  const M = db.months[ui.month];
+  if (id) { const a = getA(id); Object.assign(a, data);
+    const r = M?.a[id]; const rec = M?.b[a.bid];
+    if (v.upd && rec && !rec.last) { if (r) { for (const k of ['fodd', 'lonetyp', 'timlon', 'manadslon', 'semTyp', 'semPct', 'agaKat', 'fora', 'foraMan']) r[k] = data[k]; } else if (a.aktiv) M.a[id] = aRecFromMaster(a); } }
+  else { const na = Object.assign({ id: uid(), bid: ui.bid }, data); db.assistenter.push(na); const rec = M?.b[ui.bid]; if (rec && !rec.last) { M.a[na.id] = aRecFromMaster(na); ui.open[na.id] = true; } }
+  save(true); closeModal(); render();
+}
+function copyPrev() {
+  const pm = addMonth(ui.month, -1); const P = db.months[pm], M = db.months[ui.month]; const bid = ui.bid;
+  if (!P || !P.b[bid]) return;
+  const pr = P.b[bid], rec = M.b[bid];
+  rec.aiai = pr.aiai; rec.timmarManuell = pr.timmarManuell; rec.beviljade = pr.beviljade;
+  rec.intakter = clone(pr.intakter); rec.kostnader = clone(pr.kostnader);
+  if (yearOf(pm) === yearOf(ui.month)) rec.schablon = pr.schablon;
+  for (const [aid, r] of Object.entries(P.a)) { if (r.bid !== bid) continue; const a = getA(aid); if (!a || a.aktiv === false) continue;
+    const nr = clone(r); nr.semUttag = 0; nr.sjuklon = 0; M.a[aid] = nr; }
+  save(true); render(); toast('Värden hämtade – justera det som skiljer');
+}
+function loadDemo() {
+  const s = db.settings; const m = ui.month;
+  const b = { id: uid(), namn: 'Exempel Brukare', aiai: 450, schablon: '', anteckning: 'Exempel – kan tas bort', aktiv: true };
+  db.brukare.push(b);
+  const as = [
+    { namn: 'Anna (sem varje mån)', fodd: '1988-05-12', lonetyp: 'tim', timlon: 165, semTyp: 'manad', semPct: 12, agaKat: 'auto', fora: 'auto', t: 208, ob: 3120 },
+    { namn: 'Ali (sparar semester)', fodd: '1979-11-03', lonetyp: 'tim', timlon: 172, semTyp: 'sparad', semPct: 12, agaKat: 'auto', fora: 'auto', t: 180, ob: 2650 },
+    { namn: 'Sara (ung)', fodd: '2005-02-20', lonetyp: 'tim', timlon: 158, semTyp: 'manad', semPct: 12, agaKat: 'auto', fora: 'auto', t: 120, ob: 1980 }
+  ];
+  for (const x of as) { const a = { id: uid(), bid: b.id, namn: x.namn, fodd: x.fodd, lonetyp: x.lonetyp, timlon: x.timlon, manadslon: 0, semTyp: x.semTyp, semPct: x.semPct, agaKat: x.agaKat, fora: x.fora, aktiv: true }; db.assistenter.push(a); x.id = a.id; }
+  ensureBM(m, b.id); const M = db.months[m];
+  as.forEach((x, i) => { const r = M.a[x.id]; r.timmar = x.t; r.obKvall = Math.round(x.ob * 0.45); r.obHelg = x.ob - Math.round(x.ob * 0.45); if (i === 0) r.obNatt = 1250; if (i === 0) { r.friskvard = 500; r.resor = 240; } if (i === 2) r.utlagg = 189; });
+  M.b[b.id].kostnader.push({ id: uid(), text: 'Hjälpmedel/förbrukning', belopp: 350 });
+  save(true); ui.tab = 'oversikt'; render(); toast('Exempeldata inlagd');
+}
+
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
